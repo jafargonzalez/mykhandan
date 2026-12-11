@@ -1,0 +1,475 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile for an authenticated family member.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "photoUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "UserMembership": {
+      "title": "UserMembership",
+      "description": "Index entry under a user document listing the families they belong to.",
+      "type": "object",
+      "properties": {
+        "familyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "familyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["creator", "editor"]
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["familyId", "familyName", "role", "joinedAt"]
+    },
+    "Family": {
+      "title": "Family",
+      "description": "A shared family archive space containing a collaborative tree, voice notes, and memories.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "motto": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "originCity": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "creatorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "creatorId", "createdAt", "updatedAt"]
+    },
+    "FamilyMember": {
+      "title": "FamilyMember",
+      "description": "Authenticated participant record serving as the access control gate for a family.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["creator", "editor"]
+        },
+        "linkedNodeId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "inviteCodeUsed": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "role", "joinedAt"]
+    },
+    "Invite": {
+      "title": "Invite",
+      "description": "Invite link token allowing relatives in the tree to join a family space.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "familyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "familyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "targetNodeId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "targetNodeName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["code", "familyId", "familyName", "createdBy", "createdByName", "active", "createdAt"]
+    },
+    "TreePerson": {
+      "title": "TreePerson",
+      "description": "A person node in the collaborative family tree (living or ancestor, with or without an account).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "relationLabel": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["female", "male"]
+        },
+        "birthYear": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 16
+        },
+        "deathYear": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 16
+        },
+        "isLiving": {
+          "type": "boolean"
+        },
+        "birthPlace": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600
+        },
+        "generation": {
+          "type": "integer"
+        },
+        "parentIds": {
+          "type": "array",
+          "description": "Up to 2 parent node IDs."
+        },
+        "spouseId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "linkedUserId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "isPlaceholder": {
+          "type": "boolean"
+        },
+        "avatarData": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40000
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "addedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "fullName", "gender", "isLiving", "generation", "parentIds", "addedBy", "addedByName", "createdAt", "updatedAt"]
+    },
+    "Memory": {
+      "title": "Memory",
+      "description": "A recorded voice note, family photo, written memory, or daily life check-in.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["voice", "photo", "story", "daily"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "body": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 3000
+        },
+        "mood": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "eraLabel": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "aboutPersonId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "aboutPersonName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "mediaId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["none", "audio", "image"]
+        },
+        "audioDurationSec": {
+          "type": "integer"
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "kind", "title", "mediaType", "authorId", "authorName", "createdAt", "updatedAt"]
+    },
+    "MemoryMedia": {
+      "title": "MemoryMedia",
+      "description": "Write-once compressed audio or image data payload referenced by a Memory document.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": ["audio/webm", "audio/mp4", "audio/ogg", "image/jpeg", "image/webp"]
+        },
+        "dataUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 800000
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "mimeType", "dataUrl", "authorId", "createdAt"]
+    },
+    "MemoryComment": {
+      "title": "MemoryComment",
+      "description": "A reply or affectionate note left by a family member on a memory.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "text", "authorId", "authorName", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private profile for the authenticated user."
+    },
+    "/users/{userId}/memberships/{familyId}": {
+      "schema": { "$ref": "#/entities/UserMembership" },
+      "description": "User's own family membership index."
+    },
+    "/families/{familyId}": {
+      "schema": { "$ref": "#/entities/Family" },
+      "description": "Top-level family archive space."
+    },
+    "/families/{familyId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/FamilyMember" },
+      "description": "Active family members with verified invite or creator provenance."
+    },
+    "/families/{familyId}/people/{personId}": {
+      "schema": { "$ref": "#/entities/TreePerson" },
+      "description": "Collaborative family tree person nodes."
+    },
+    "/families/{familyId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/Memory" },
+      "description": "Family voice notes, photo memories, stories, and daily updates."
+    },
+    "/families/{familyId}/media/{mediaId}": {
+      "schema": { "$ref": "#/entities/MemoryMedia" },
+      "description": "Immutable compressed audio/image blobs lazy-loaded by mediaId."
+    },
+    "/families/{familyId}/memories/{memoryId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/MemoryComment" },
+      "description": "Replies on family memories."
+    },
+    "/invites/{inviteCode}": {
+      "schema": { "$ref": "#/entities/Invite" },
+      "description": "Shareable invite tokens for relatives to join a family."
+    }
+  }
+}

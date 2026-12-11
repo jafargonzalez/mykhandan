@@ -1,0 +1,6 @@
+{
+  "name": "خانواده من",
+  "description": "شجره‌نامه تعاملی و دفترچه خاطرات خانوادگی برای ثبت ویس بزرگان، عکس‌ها و حال‌وهوای روزانه خانواده",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
