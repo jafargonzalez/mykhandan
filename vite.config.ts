@@ -4,8 +4,20 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
+/**
+ * DEMO_MODE: بدون Firebase بالا بیایید.
+ * - true:  ورود فقط با یک نام (بدون رمز)؛ همه داده‌ها در localStorage همین
+ *          مرورگر ذخیره می‌شود (src/demo/*). برای تست محلی و دموی سریع.
+ * - false: ورود/داده‌ها واقعی از طریق Firebase (auth + firestore).
+ * برای برگشت به حالت واقعی فقط این خط را false کنید.
+ */
+const DEMO_MODE = true;
+
 export default defineConfig(() => {
   return {
+    define: {
+      __DEMO_MODE__: JSON.stringify(DEMO_MODE),
+    },
     plugins: [
       react(),
       tailwindcss(),
@@ -31,6 +43,12 @@ export default defineConfig(() => {
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
+        ...(DEMO_MODE
+          ? {
+              'firebase/auth': path.resolve(__dirname, 'src/demo/mockAuth.ts'),
+              'firebase/firestore': path.resolve(__dirname, 'src/demo/mockFirestore.ts'),
+            }
+          : {}),
       },
     },
     server: {

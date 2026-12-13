@@ -1,0 +1,28 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "dev server",
+			"type": "shell",
+			"command": "npm run dev",
+			"options": {
+				"env": {
+					"PATH": "${env:LOCALAPPDATA}\\nodejs;${env:PATH}"
+				}
+			},
+			"isBackground": true,
+			"group": "none"
+		},
+		{
+			"label": "typecheck",
+			"type": "shell",
+			"command": "npm run lint",
+			"options": {
+				"env": {
+					"PATH": "${env:LOCALAPPDATA}\\nodejs;${env:PATH}"
+				}
+			},
+			"group": "build"
+		}
+	]
+}

@@ -1,22 +1,83 @@
 import React, { useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
-import { ArrowLeft, Check, Link2, LogOut, Mic, TreePine, Users } from 'lucide-react';
+import {
+  ArrowLeft,
+  Check,
+  KeyRound,
+  Link2,
+  LogOut,
+  Mail,
+  Mic,
+  TreePine,
+  User as UserIcon,
+  Users,
+} from 'lucide-react';
 import { Gender, Invite } from '../types';
 import { createFamilySpace, joinFamilyViaInvite, lookupInvite } from '../services/familyService';
+import { getAccountLabel, getUsernameError } from '../services/authService';
 
 interface AuthLandingProps {
-  onSignIn: () => Promise<void>;
+  onSignIn: (identifier: string, password: string) => Promise<void>;
+  onSignUp: (displayName: string, identifier: string, password: string) => Promise<void>;
   signingIn: boolean;
   authError: string | null;
   pendingInviteCode: string;
 }
 
+type AuthMode = 'signin' | 'signup';
+
 export function AuthLanding({
   onSignIn,
+  onSignUp,
   signingIn,
   authError,
   pendingInviteCode,
 }: AuthLandingProps) {
+  const [mode, setMode] = useState<AuthMode>('signin');
+  const [name, setName] = useState('');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [localError, setLocalError] = useState('');
+
+  const switchMode = (next: AuthMode) => {
+    setMode(next);
+    setLocalError('');
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (__DEMO_MODE__) {
+      if (!identifier.trim()) {
+        setLocalError('نام خود را وارد کنید.');
+        return;
+      }
+      setLocalError('');
+      await onSignIn(identifier.trim(), 'demo-no-password');
+      return;
+    }
+    const accountError = getUsernameError(identifier);
+    if (accountError) {
+      setLocalError(accountError);
+      return;
+    }
+    if (password.length < 6) {
+      setLocalError('رمز عبور باید دست‌کم ۶ نویسه باشد.');
+      return;
+    }
+    if (mode === 'signup' && !name.trim()) {
+      setLocalError('نام خود را بنویید تا در شجره‌نامه ثبت شود.');
+      return;
+    }
+    setLocalError('');
+    if (mode === 'signin') {
+      await onSignIn(identifier, password);
+    } else {
+      await onSignUp(name, identifier, password);
+    }
+  };
+
+  const shownError = localError || authError;
+
   return (
     <div className="min-h-screen bg-[#FAF8F4] text-[#1C1917]" dir="rtl">
       {/* Top Bar Contract: 3 zones */}
@@ -25,7 +86,7 @@ export function AuthLanding({
           href="#top"
           className="font-editorial text-xl font-bold tracking-tight text-[#1C1917] whitespace-nowrap shrink-0"
         >
-          خانواده من
+          خاندان من
         </a>
 
         <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[#57534E]">
@@ -41,14 +102,12 @@ export function AuthLanding({
         </nav>
 
         <div className="flex items-center gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={onSignIn}
-            disabled={signingIn}
-            className="px-4 py-2 text-sm font-medium text-white bg-[#1F4E43] rounded-xl hover:bg-[#173B33] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          <a
+            href="#auth-form"
+            className="px-4 py-2 text-sm font-medium text-white bg-[#1F4E43] rounded-xl hover:bg-[#173B33] transition-colors whitespace-nowrap shrink-0"
           >
-            {signingIn ? 'در حال ورود...' : 'ورود با گوگل'}
-          </button>
+            ورود
+          </a>
         </div>
       </header>
 
@@ -60,17 +119,15 @@ export function AuthLanding({
                 دعوت‌نامه پیوستن به یک شجره‌نامه خانوادگی برای شما باز شده است
               </p>
               <p className="text-xs text-[#57534E] mt-1">
-                برای مشاهده دعوت‌نامه و پیوستن به خانواده، ابتدا با حساب گوگل خود وارد شوید.
+                برای مشاهده دعوت‌نامه و پیوستن به خانواده، ابتدا وارد حساب خود شوید.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={onSignIn}
-              disabled={signingIn}
-              className="px-5 py-2.5 rounded-xl bg-[#1F4E43] text-white text-sm font-medium hover:bg-[#173B33] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            <a
+              href="#auth-form"
+              className="px-5 py-2.5 rounded-xl bg-[#1F4E43] text-white text-sm font-medium hover:bg-[#173B33] transition-colors whitespace-nowrap shrink-0 text-center"
             >
               ورود و پذیرش دعوت
-            </button>
+            </a>
           </div>
         )}
 
@@ -81,35 +138,161 @@ export function AuthLanding({
               دفترچه یادگار و شجره‌نامه تعاملی
             </p>
             <h1 className="font-editorial text-4xl lg:text-5xl font-bold text-[#1C1917] leading-[1.35] text-balance">
-              ریشه‌های خانواده را با هم بسازید، صدای بزرگان را ماندگار کنید
+              ریشه‌های خانواده را با هم بسازید، خاطرات بزرگان را ماندگار کنید
             </h1>
             <p className="text-base text-[#44403C] leading-relaxed max-w-2xl">
-              در «خانواده من» یک نفر شجره‌نامه را آغاز می‌کند و برای بقیه دعوت‌نامه می‌فرستد تا هرکس شاخه خودش را کامل کند. کنار مادربزرگ و پدربزرگ بنشینید، حتی اگر در هیچ پیام‌رسانی نیستند، صدایشان را ضبط کنید، عکس‌های قدیمی را بگذارید و از حال‌وهوای روزهایتان بنویسید.
+              در «خاندان من» یک نفر شجره‌نامه را آغاز می‌کند و برای بقیه دعوت‌نامه می‌فرستد تا هرکس شاخه خودش را کامل کند. کنار مادربزرگ و پدربزرگ بنشینید، حتی اگر در هیچ پیام‌رسانی نیستند، صدایشان را ضبط کنید، عکس‌های قدیمی را بگذارید و از حال‌وهوای روزهایتان بنویسید.
             </p>
 
-            {authError && (
-              <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-sm text-red-800">
-                {authError}
-              </div>
-            )}
+            <form
+              id="auth-form"
+              onSubmit={handleSubmit}
+              className="bg-white border border-[#E6E1D6] rounded-2xl p-5 sm:p-6 space-y-4"
+            >
+              {!__DEMO_MODE__ && (
+                <div className="flex items-center gap-2 border-b border-[#F0ECE1] pb-3">
+                  <button
+                    type="button"
+                    onClick={() => switchMode('signin')}
+                    className={`px-4 py-2 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
+                      mode === 'signin'
+                        ? 'bg-[#1F4E43] text-white'
+                        : 'text-[#57534E] hover:bg-[#EFEAE0]'
+                    }`}
+                  >
+                    ورود
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => switchMode('signup')}
+                    className={`px-4 py-2 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
+                      mode === 'signup'
+                        ? 'bg-[#1F4E43] text-white'
+                        : 'text-[#57534E] hover:bg-[#EFEAE0]'
+                    }`}
+                  >
+                    ساخت حساب جدید
+                  </button>
+                </div>
+              )}
 
-            <div className="flex flex-wrap items-center gap-4 pt-2">
+              {__DEMO_MODE__ && (
+                <div className="rounded-xl bg-[#EFEAE0] border border-[#D6CEBE] px-4 py-3 text-xs text-[#57534E] leading-relaxed">
+                  <strong className="text-[#1C1917]">حالت نمایشی:</strong> فعلاً فقط نام خود را
+                  وارد کنید و وارد شوید؛ ورود با رمز عبور بعداً فعال می‌شود. همه اطلاعات فقط در
+                  همین مرورگر ذخیره می‌شود.
+                </div>
+              )}
+
+              {mode === 'signup' && !__DEMO_MODE__ && (
+                <div>
+                  <label
+                    htmlFor="signup-name"
+                    className="block text-sm font-medium text-[#292524] mb-1.5"
+                  >
+                    نام شما
+                  </label>
+                  <div className="relative">
+                    <UserIcon className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#A8A29E]" />
+                    <input
+                      id="signup-name"
+                      type="text"
+                      autoComplete="name"
+                      maxLength={80}
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="مثلاً: مریم کریمی"
+                      className="w-full pr-10 pl-4 py-2.5 rounded-xl border border-[#D6CEBE] bg-[#FAF8F4] text-sm focus:outline-none focus:border-[#1F4E43]"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <label
+                  htmlFor="auth-identifier"
+                  className="block text-sm font-medium text-[#292524] mb-1.5"
+                >
+                  {__DEMO_MODE__ ? 'نام شما' : 'نام کاربری یا ایمیل'}
+                </label>
+                <div className="relative">
+                  <Mail className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#A8A29E]" />
+                  <input
+                    id="auth-identifier"
+                    type="text"
+                    dir={__DEMO_MODE__ ? undefined : 'ltr'}
+                    required
+                    autoComplete="username"
+                    value={identifier}
+                    onChange={(e) => setIdentifier(e.target.value)}
+                    placeholder={__DEMO_MODE__ ? 'مثلاً: مریم' : 'mahmoud یا name@mail.com'}
+                    className="w-full pr-10 pl-4 py-2.5 rounded-xl border border-[#D6CEBE] bg-[#FAF8F4] text-sm focus:outline-none focus:border-[#1F4E43]"
+                  />
+                </div>
+                {!__DEMO_MODE__ && (
+                  <p className="text-[11px] text-[#A8A29E] mt-1.5">
+                    یک نام کاربری انگلیسی کافی است؛ ایمیل لازم نیست.
+                  </p>
+                )}
+              </div>
+
+              {!__DEMO_MODE__ && (
+                <div>
+                  <label
+                    htmlFor="auth-password"
+                    className="block text-sm font-medium text-[#292524] mb-1.5"
+                  >
+                    رمز عبور
+                  </label>
+                  <div className="relative">
+                    <KeyRound className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#A8A29E]" />
+                    <input
+                      id="auth-password"
+                      type="password"
+                      dir="ltr"
+                      required
+                      minLength={6}
+                      autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="دست‌کم ۶ نویسه"
+                      className="w-full pr-10 pl-4 py-2.5 rounded-xl border border-[#D6CEBE] bg-[#FAF8F4] text-sm text-left focus:outline-none focus:border-[#1F4E43]"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {shownError && (
+                <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-sm text-red-800">
+                  {shownError}
+                </div>
+              )}
+
               <button
-                type="button"
-                onClick={onSignIn}
+                type="submit"
                 disabled={signingIn}
                 className="inline-flex items-center gap-2.5 px-6 py-3 rounded-xl bg-[#1F4E43] text-white text-sm font-semibold hover:bg-[#173B33] disabled:opacity-60 transition-colors whitespace-nowrap cursor-pointer"
               >
-                <span>{signingIn ? 'در حال اتصال...' : 'شروع و ساخت خانواده من'}</span>
+                <span>
+                  {signingIn
+                    ? 'در حال ورود...'
+                    : __DEMO_MODE__
+                      ? 'ورود'
+                      : mode === 'signup'
+                        ? 'ساخت حساب و شروع خاندان من'
+                        : 'ورود به دفترچه خانواده'}
+                </span>
                 <ArrowLeft className="w-4 h-4" />
               </button>
-              <a
-                href="#voice-feature"
-                className="px-4 py-3 text-sm font-medium text-[#44403C] hover:text-[#1C1917] transition-colors whitespace-nowrap"
-              >
-                آشنایی با بخش‌های برنامه
-              </a>
-            </div>
+
+              <p className="text-xs text-[#78716C] leading-relaxed">
+                {__DEMO_MODE__
+                  ? 'با زدن دکمه ورود مستقیم وارد می‌شوید. اطلاعات این حالت نمایشی فقط در همین مرورگر می‌ماند و با پاک کردن داده‌های مرورگر حذف می‌شود.'
+                  : mode === 'signup'
+                    ? 'یک نام کاربری و رمز عبور اختصاصی برای خودتان بسازید؛ بعد از ورود می‌توانید خانواده‌تان را بنیان‌گذاری کنید.'
+                    : 'رمز عبور شما فقط در سرویس Firebase نگهداری می‌شود و کسی جز خودتان نمی‌تواند با آن وارد شود.'}
+              </p>
+            </form>
           </div>
 
           <div className="lg:col-span-5">
@@ -190,7 +373,7 @@ export function AuthLanding({
           </div>
 
           <div id="journal-feature" className="lg:col-span-6 space-y-5">
-            <p className="text-xs font-medium text-[#1F4E43]">چرا خانواده من؟</p>
+            <p className="text-xs font-medium text-[#1F4E43]">چرا خاندان من؟</p>
             <h2 className="font-editorial text-3xl font-bold text-[#1C1917] leading-snug text-balance">
               آرشیوی اختصاصی، دور از شلوغی شبکه‌های عمومی
             </h2>
@@ -198,14 +381,12 @@ export function AuthLanding({
               در پیام‌رسان‌ها خاطرات زیر صدها پیام روزمره گم می‌شوند. اینجا هر صدا، عکس و داستان به فردِ خودش در شجره‌نامه وصل می‌ماند تا نوه‌ها و نتیجه‌ها سال‌ها بعد بتوانند صدای مادربزرگ را بشنوند و ریشه‌هایشان را بشناسند.
             </p>
             <div className="pt-2">
-              <button
-                type="button"
-                onClick={onSignIn}
-                disabled={signingIn}
-                className="px-5 py-2.5 rounded-xl border border-[#1C1917] text-sm font-medium text-[#1C1917] hover:bg-[#1C1917] hover:text-white transition-colors whitespace-nowrap cursor-pointer"
+              <a
+                href="#auth-form"
+                className="inline-block px-5 py-2.5 rounded-xl border border-[#1C1917] text-sm font-medium text-[#1C1917] hover:bg-[#1C1917] hover:text-white transition-colors whitespace-nowrap"
               >
                 ورود و ایجاد فضای خانواده
-              </button>
+              </a>
             </div>
           </div>
         </section>
@@ -319,11 +500,11 @@ export function OnboardingHub({
     <div className="min-h-screen bg-[#FAF8F4] text-[#1C1917]" dir="rtl">
       <header className="max-w-5xl mx-auto px-6 py-5 flex items-center justify-between gap-8 border-b border-[#E6E1D6]">
         <span className="font-editorial text-xl font-bold text-[#1C1917] whitespace-nowrap shrink-0">
-          خانواده من
+          خاندان من
         </span>
         <div className="flex items-center gap-4">
           <span className="text-sm text-[#57534E] hidden sm:inline">
-            {user.displayName || user.email}
+            {user.displayName || getAccountLabel(user)}
           </span>
           {hasExistingFamilies && onCancel ? (
             <button
@@ -352,7 +533,7 @@ export function OnboardingHub({
             شروع دفترچه خانوادگی شما
           </h1>
           <p className="text-sm text-[#57534E] leading-relaxed">
-            می‌توانید یک «خانواده من» تازه بسازید و شجره‌نامه را بنیان‌گذاری کنید، یا با کد دعوتی که از بستگان گرفته‌اید به خانواده آن‌ها بپیوندید.
+            می‌توانید یک «خاندان من» تازه بسازید و شجره‌نامه را بنیان‌گذاری کنید، یا با کد دعوتی که از بستگان گرفته‌اید به خانواده آن‌ها بپیوندید.
           </p>
         </div>
 

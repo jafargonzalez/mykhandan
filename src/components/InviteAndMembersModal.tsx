@@ -167,7 +167,7 @@ export function InviteAndMembersPanel({
                 type="button"
                 onClick={() =>
                   copyText(
-                    `سلام! من شجره‌نامه و دفترچه خاطرات «${family.name}» رو توی برنامه «خانواده من» ساختم.\nبا این لینک وارد شو تا شاخه خودت رو تکمیل کنی و ویس‌ها و عکس‌های خانواده رو ببینی:\n${buildInviteUrl(
+                    `سلام! من شجره‌نامه و دفترچه خاطرات «${family.name}» رو توی برنامه «خاندان من» ساختم.\nبا این لینک وارد شو تا شاخه خودت رو تکمیل کنی و ویس‌ها و عکس‌های خانواده رو ببینی:\n${buildInviteUrl(
                       latestInvite.code
                     )}`,
                     'msg'

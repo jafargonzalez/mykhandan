@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
+import {
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signOut,
+  updateProfile,
+  User,
+} from 'firebase/auth';
 import {
   collection,
   doc,
@@ -9,7 +16,13 @@ import {
   query,
 } from 'firebase/firestore';
 import { LogOut, Plus, UserPlus } from 'lucide-react';
-import { auth, db, googleProvider, handleFirestoreError, OperationType } from './firebase';
+import {
+  auth,
+  db,
+  getAuthErrorMessage,
+  handleFirestoreError,
+  OperationType,
+} from './firebase';
 import {
   Family,
   FamilyMember,
@@ -20,6 +33,7 @@ import {
   UserMembership,
 } from './types';
 import { ensureUserProfile, joinFamilyViaInvite, lookupInvite } from './services/familyService';
+import { toAuthIdentifier } from './services/authService';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthLanding, OnboardingHub } from './components/AuthOnboarding';
 import { FamilyTreeCanvas } from './components/FamilyTreeCanvas';
@@ -218,13 +232,34 @@ function FamilyWorkspace() {
     };
   }, [authReady, userId, activeFamilyId, isMemberOfActive]);
 
-  const handleSignIn = async () => {
+  const handleSignIn = async (identifier: string, password: string) => {
     setSigningIn(true);
     setAuthError(null);
     try {
-      await signInWithPopup(auth, googleProvider);
+      await signInWithEmailAndPassword(auth, toAuthIdentifier(identifier), password);
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'ورود با حساب گوگل ناموفق بود.');
+      setAuthError(getAuthErrorMessage(err, 'ورود ناموفق بود. دوباره تلاش کنید.'));
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const handleSignUp = async (displayName: string, identifier: string, password: string) => {
+    setSigningIn(true);
+    setAuthError(null);
+    try {
+      const cred = await createUserWithEmailAndPassword(
+        auth,
+        toAuthIdentifier(identifier),
+        password
+      );
+      const name = displayName.trim().slice(0, 80);
+      if (name) {
+        // The tree and journal read displayName for the creator's own node.
+        await updateProfile(cred.user, { displayName: name });
+      }
+    } catch (err) {
+      setAuthError(getAuthErrorMessage(err, 'ساخت حساب ناموفق بود. دوباره تلاش کنید.'));
     } finally {
       setSigningIn(false);
     }
@@ -262,6 +297,7 @@ function FamilyWorkspace() {
     return (
       <AuthLanding
         onSignIn={handleSignIn}
+        onSignUp={handleSignUp}
         signingIn={signingIn}
         authError={authError}
         pendingInviteCode={pendingInviteCode}
@@ -312,7 +348,7 @@ function FamilyWorkspace() {
             }}
             className="font-editorial text-xl font-bold text-[#1C1917] whitespace-nowrap shrink-0"
           >
-            خانواده من
+            خاندان من
           </a>
 
           {/* Zone 2: Concise single-line nav links */}
@@ -409,7 +445,7 @@ function FamilyWorkspace() {
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="font-editorial text-3xl font-bold text-[#1C1917]">
-                {family?.name || 'خانواده من'}
+                {family?.name || 'خاندان من'}
               </h1>
               {family?.originCity && (
                 <span className="text-xs text-[#78716C]">· ریشه از {family.originCity}</span>
@@ -423,6 +459,23 @@ function FamilyWorkspace() {
               {memories.length.toLocaleString('fa-IR')} ویس و خاطره ثبت‌شده ·{' '}
               {members.length.toLocaleString('fa-IR')} همراه فعال
             </p>
+            {members.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                {members.map((m) => (
+                  <span
+                    key={m.uid}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border ${
+                      m.uid === user?.uid
+                        ? 'bg-[#1F4E43] text-white border-[#1F4E43]'
+                        : 'bg-white text-[#44403C] border-[#D6CEBE]'
+                    }`}
+                  >
+                    {m.displayName}
+                    {m.uid === user?.uid ? ' (شما)' : ''}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">

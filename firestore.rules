@@ -7,8 +7,17 @@ service cloud.firestore {
     }
 
     // --- Global Helpers ---
+    // Accounts created with a plain username get a synthetic, non-deliverable
+    // address on APP_USERNAME_DOMAIN, so they can never be e-mail verified.
+    // Real e-mail accounts must still prove ownership of their address.
+    function isAppUsernameAccount() {
+      return request.auth.token.email is string
+        && request.auth.token.email.matches('.*@mykhandan\\.family');
+    }
+
     function isSignedIn() {
-      return request.auth != null && request.auth.token.email_verified == true;
+      return request.auth != null
+        && (request.auth.token.email_verified == true || isAppUsernameAccount());
     }
 
     function isValidId(id) {

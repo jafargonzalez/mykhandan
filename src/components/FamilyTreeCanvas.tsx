@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { FamilyMember, Memory, MemoryKind, TreePerson } from '../types';
 import { getGenerationLabel } from '../utils/media';
+import { getRelationLabels } from '../utils/kinship';
 import { claimTreeNode, deleteTreePerson } from '../services/familyService';
 import { PersonPreset } from './PersonEditorModal';
 
@@ -407,6 +408,19 @@ export function FamilyTreeCanvas({
     [people, selectedPerson?.id]
   );
 
+  // Relationship labels are recomputed for every viewer: an invited spouse
+  // sees «مادرشوهر/مادرزن» where the creator saw «مادر».
+  const viewerNode = useMemo(
+    () => people.find((p) => p.linkedUserId === user.uid) || null,
+    [people, user.uid]
+  );
+  const relationLabels = useMemo(
+    () => getRelationLabels(people, viewerNode?.id ?? null, user.uid),
+    [people, viewerNode?.id, user.uid]
+  );
+  const labelFor = (person: TreePerson) =>
+    relationLabels.get(person.id) || person.relationLabel || '';
+
   const matchingIds = useMemo(() => {
     const q = searchTerm.trim();
     if (!q) return null;
@@ -416,11 +430,12 @@ export function FamilyTreeCanvas({
           (p) =>
             p.fullName.includes(q) ||
             (p.relationLabel && p.relationLabel.includes(q)) ||
+            (relationLabels.get(p.id) && relationLabels.get(p.id)!.includes(q)) ||
             (p.birthPlace && p.birthPlace.includes(q))
         )
         .map((p) => p.id)
     );
-  }, [people, searchTerm]);
+  }, [people, searchTerm, relationLabels]);
 
   const currentUserLinkedNode = people.find((p) => p.linkedUserId === user.uid);
 
@@ -717,7 +732,7 @@ export function FamilyTreeCanvas({
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-xs font-bold text-[#292524] truncate">
-                            {person.relationLabel || person.fullName}
+                            {labelFor(person) || person.relationLabel || person.fullName}
                           </p>
                           <p className="text-[11px] text-[#78716C] mt-0.5 truncate">
                             جایگاه خالی · کلیک برای تکمیل
@@ -812,7 +827,7 @@ export function FamilyTreeCanvas({
                             </p>
                             <p className="text-[11px] text-[#57534E] truncate mt-0.5">
                               {[
-                                isSelf ? 'شما' : person.relationLabel,
+                                isSelf ? 'شما' : labelFor(person),
                                 person.birthYear ? `${person.birthYear}` : '',
                               ]
                                 .filter(Boolean)
@@ -867,7 +882,7 @@ export function FamilyTreeCanvas({
                   <div className="flex items-start justify-between gap-2">
                     <h3 className="font-editorial text-xl font-bold text-[#1C1917] truncate">
                       {selectedPerson.isPlaceholder
-                        ? `جایگاه خالی · ${selectedPerson.relationLabel || selectedPerson.fullName}`
+                        ? `جایگاه خالی · ${labelFor(selectedPerson) || selectedPerson.fullName}`
                         : selectedPerson.fullName}
                     </h3>
                     {!selectedPerson.isPlaceholder && (
@@ -883,7 +898,7 @@ export function FamilyTreeCanvas({
                   </div>
                   <p className="text-xs text-[#57534E] mt-1">
                     {[
-                      selectedPerson.relationLabel,
+                      labelFor(selectedPerson),
                       getGenerationLabel(selectedPerson.generation),
                     ]
                       .filter(Boolean)

@@ -300,6 +300,8 @@ export type RelationKey =
   | 'child'
   | 'sister'
   | 'brother'
+  | 'mother_in_law'
+  | 'father_in_law'
   | 'maternal_grandmother'
   | 'maternal_grandfather'
   | 'paternal_grandmother'
@@ -524,6 +526,36 @@ export async function createPersonByRelation(params: {
       targetGeneration = anchor.generation;
       targetSpouseId = anchor.id;
       setSpouseBoth(anchor.id, newId);
+      break;
+    }
+    case 'mother_in_law':
+    case 'father_in_law': {
+      // In-law parents attach to the anchor's SPOUSE, never to the anchor.
+      const side: Gender = relation === 'mother_in_law' ? 'female' : 'male';
+      const otherSide: Gender = side === 'female' ? 'male' : 'female';
+      const spouseId =
+        anchor.spouseId && nodeMap.get(anchor.spouseId) ? anchor.spouseId : '';
+      const inLawChildId =
+        spouseId ||
+        createBridgeNode({
+          label: 'همسر (جایگاه خالی)',
+          gender: anchor.gender === 'male' ? 'female' : 'male',
+          generation: anchor.generation,
+          spouseId: anchor.id,
+        });
+      if (!spouseId) setSpouseBoth(anchor.id, inLawChildId);
+      const existingPh = findExistingPlaceholderParent(inLawChildId, side);
+      if (existingPh) return fillPlaceholder(existingPh);
+      targetGeneration = anchor.generation - 1;
+      updateParentIds(inLawChildId, newId);
+      const inLawChildNode = nodeMap.get(inLawChildId);
+      const otherInLawParent = inLawChildNode?.parentIds.find(
+        (pid) => nodeMap.get(pid)?.gender === otherSide
+      );
+      if (otherInLawParent && !nodeMap.get(otherInLawParent)?.spouseId) {
+        targetSpouseId = otherInLawParent;
+        setSpouseBoth(otherInLawParent, newId);
+      }
       break;
     }
     case 'child': {

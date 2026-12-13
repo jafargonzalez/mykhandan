@@ -8,10 +8,11 @@
 5. `parentIds` on `TreePerson` is strictly bounded to `<= 2` elements, and if non-empty, element 0 must be a valid string ID.
 6. All `createdAt` and `updatedAt` timestamps must equal `request.time`.
 7. Author/creator ownership fields (`creatorId`, `authorId`, `addedBy`, `createdBy`) must match `request.auth.uid` on create and remain immutable on update.
-8. Every write requires `request.auth.token.email_verified == true`.
+8. Every write requires `request.auth.token.email_verified == true`, **except** accounts whose `email` ends in the app's internal username domain `@mykhandan.family`. Those are username/password accounts created by this app: Firebase Auth only accepts e-mail-shaped identifiers, so a bare username is stored as `<username>@mykhandan.family`, an address that is not deliverable and therefore can never be e-mail verified. The exception is a string-suffix check on the token's own `email` claim (not a client-supplied field) and grants no additional privilege beyond what `isSignedIn()` already allows.
+   - If `USERNAME_DOMAIN` in `src/services/authService.ts` changes, the regex inside `isAppUsernameAccount()` in `firestore.rules` and `DRAFT_firestore.rules` must be changed in the same commit.
 
 ## 2. Dirty Dozen Attack Payloads
-1. **Unverified Email Write**: Creating a family with `email_verified: false` -> `PERMISSION_DENIED`.
+1. **Unverified Email Write**: Creating a family with `email_verified: false` on a real e-mail address (not `@mykhandan.family`) -> `PERMISSION_DENIED`.
 2. **Self-Assigned Creator Role on Join**: Joining an existing family with `role: "creator"` -> `PERMISSION_DENIED`.
 3. **Joining Without Valid Invite**: Creating `/families/fam1/members/attacker` without an active invite -> `PERMISSION_DENIED`.
 4. **Shadow Field Injection**: Creating a `TreePerson` with an unexpected `isAdmin: true` field -> `PERMISSION_DENIED`.

@@ -44,6 +44,23 @@ const RELATION_OPTIONS: RelationOption[] = [
   { key: 'brother', label: 'برادر', gender: 'male', group: 'close' },
 
   {
+    key: 'mother_in_law',
+    label: 'مادر همسر',
+    gender: 'female',
+    group: 'close',
+    bridgeNote:
+      'این نفر به همسرِ فرد انتخابی وصل می‌شود، نه مستقیم به او. اگر همسر هنوز ثبت نشده باشد، جایگاه خالی همسر در میانه ایجاد می‌شود.',
+  },
+  {
+    key: 'father_in_law',
+    label: 'پدر همسر',
+    gender: 'male',
+    group: 'close',
+    bridgeNote:
+      'این نفر به همسرِ فرد انتخابی وصل می‌شود، نه مستقیم به او. اگر همسر هنوز ثبت نشده باشد، جایگاه خالی همسر در میانه ایجاد می‌شود.',
+  },
+
+  {
     key: 'maternal_grandmother',
     label: 'مادربزرگ مادری',
     gender: 'female',
