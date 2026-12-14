@@ -11,9 +11,10 @@ import {defineConfig} from 'vite';
  * - false: ورود/داده‌ها واقعی از طریق Firebase (auth + firestore).
  * برای برگشت به حالت واقعی فقط این خط را false کنید.
  */
-const DEMO_MODE = true;
-
-export default defineConfig(() => {
+export default defineConfig(({mode}) => {
+  // در حالت عادی (dev و build پیش‌فرض) DEMO است؛ با build در حالت production
+  // (vite build --mode production که پیش‌فرض خود vite است ولی اینجا صریح است) Firebase واقعی فعال می‌شود.
+  const DEMO_MODE = mode !== 'production';
   return {
     define: {
       __DEMO_MODE__: JSON.stringify(DEMO_MODE),
@@ -57,6 +58,8 @@ export default defineConfig(() => {
       hmr: process.env.DISABLE_HMR !== 'true',
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      // هاست‌های تانل عمومی (serveo/دامنه اختصاصی) مجاز باشند تا سیستم مثل سرور بیرونی کار کند
+      allowedHosts: ['.serveousercontent.com', '.trycloudflare.com', '.loca.lt', '.lhr.life'],
     },
   };
 });
